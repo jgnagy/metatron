@@ -16,8 +16,8 @@ module Metatron
                      removed_in: nil, schema: {}, forbidden: {}, validator: nil, notes: nil)
         # rubocop:enable Metrics/ParameterLists
         @api_version = api_version
-        @status = status.to_sym
-        validate_status!
+        @status = normalize_status(status)
+        validate_status!(status)
         @since = since
         @deprecated_in = deprecated_in
         @removed_in = removed_in
@@ -66,11 +66,17 @@ module Metatron
 
       private
 
-      def validate_status!
+      def normalize_status(status)
+        return status.to_sym if status.is_a?(Symbol) || status.is_a?(String)
+
+        nil
+      end
+
+      def validate_status!(status)
         return if VALID_STATUSES.include?(@status)
 
         raise RegistryError,
-              "invalid status #{@status.inspect}; must be one of: #{VALID_STATUSES.join(", ")}"
+              "invalid status #{status.inspect}; must be one of: #{VALID_STATUSES.join(", ")}"
       end
 
       def validate_schema_definition!

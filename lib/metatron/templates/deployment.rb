@@ -16,6 +16,8 @@ module Metatron
         properties: {
           replicas: Metatron::Versioning.rule(type: Integer, minimum: 0),
           strategy: Metatron::Versioning.rule(type: Hash),
+          # Closed to matchLabels only; matchExpressions would be rejected here.
+          # Metatron never renders it, but widen the rule if selector ever gains it.
           selector: Metatron::Versioning.rule(
             type: Hash,
             required: true,

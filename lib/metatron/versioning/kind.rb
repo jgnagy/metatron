@@ -9,8 +9,8 @@ module Metatron
 
       def initialize(kind:, default:, versions:, allow_removed: true)
         validate_kind!(kind)
-        validate_versions!(versions)
-        validate_default!(default, versions)
+        validate_versions!(kind, versions)
+        validate_default!(kind, default, versions)
 
         @kind = kind
         @default = default
@@ -41,7 +41,7 @@ module Metatron
         raise RegistryError, "kind must be a non-empty String"
       end
 
-      def validate_versions!(versions)
+      def validate_versions!(kind, versions)
         unless versions.is_a?(Hash) && !versions.empty?
           raise RegistryError, "kind #{kind} must register at least one version"
         end
@@ -56,7 +56,7 @@ module Metatron
         end
       end
 
-      def validate_default!(default, versions)
+      def validate_default!(kind, default, versions)
         return if versions.key?(default)
 
         raise RegistryError,

@@ -230,6 +230,18 @@ RSpec.describe Metatron::Templates::Deployment do
     it "rejects an empty name at render" do
       deployment.name = "  "
       expect { deployment.render }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /metadata\.name/)
+    end
+
+    it "rejects a non-string name at render" do
+      deployment.name = 42
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /metadata\.name/)
+    end
+
+    it "rejects a missing name at render" do
+      deployment.name = nil
+      expect { deployment.render }
         .to raise_error(Metatron::Versioning::MissingParameterError, /metadata\.name/)
     end
 
@@ -256,8 +268,8 @@ RSpec.describe Metatron::Templates::Deployment do
     it "rejects a bogus api_version at render" do
       deployment.api_version = "apps/v9"
       expect { deployment.render }
-        .to raise_error(Metatron::Versioning::ValidationError,
-                        %r{apiVersion does not match supported version "apps/v1"})
+        .to raise_error(Metatron::Versioning::UnknownVersionError,
+                        %r{unsupported api_version "apps/v9"})
     end
 
     it "validate! returns true for a valid render" do

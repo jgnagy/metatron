@@ -15,8 +15,7 @@ module Metatron
       # not accumulate duplicate registrations.
       def register(kind:, default:, versions:, allow_removed: true)
         normalized = versions.to_h do |api_version, definition|
-          version = definition.is_a?(Version) ? definition : Version.new(api_version:, **definition)
-          [api_version, version]
+          [api_version, normalize_version!(api_version, definition)]
         end
         kind_obj = Kind.new(kind:, default:, versions: normalized, allow_removed:)
         @kinds[kind] = kind_obj
@@ -53,6 +52,34 @@ module Metatron
       def all = @kinds.dup
 
       private
+
+      def normalize_version!(api_version, definition)
+        if definition.is_a?(Version)
+          unless definition.api_version == api_version
+            raise_mismatched_version!(api_version,
+                                      definition)
+          end
+
+          return definition
+        end
+        if definition.is_a?(Hash) && definition.key?(:api_version)
+          raise_api_version_override!(api_version)
+        end
+
+        Version.new(api_version:, **definition)
+      end
+
+      def raise_mismatched_version!(api_version, definition)
+        raise RegistryError,
+              "version #{api_version} has api_version \"#{definition.api_version}\"; " \
+              "the definition api_version must match the registry key"
+      end
+
+      def raise_api_version_override!(api_version)
+        raise RegistryError,
+              "version #{api_version} must not set api_version in the definition; " \
+              "the registry key is the api_version"
+      end
 
       def unknown_kind_message(kind)
         "unknown kind \"#{kind}\"; registered kinds: #{@kinds.keys.join(", ")}"

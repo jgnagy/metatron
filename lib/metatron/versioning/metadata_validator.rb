@@ -37,10 +37,18 @@ module Metatron
         end
 
         def validate_name!(name, kind, api_version)
+          return raise_missing_name!(kind, api_version) if name.nil?
           return if name.is_a?(String) && !name.strip.empty?
 
-          raise MissingParameterError.new(
+          raise InvalidParameterError.new(
             "parameter \"metadata.name\" for #{kind} #{api_version} must be a non-empty String",
+            kind:, api_version:, path: "metadata.name"
+          )
+        end
+
+        def raise_missing_name!(kind, api_version)
+          raise MissingParameterError.new(
+            "missing required parameter \"metadata.name\" for #{kind} #{api_version}",
             kind:, api_version:, path: "metadata.name"
           )
         end

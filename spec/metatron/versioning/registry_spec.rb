@@ -74,6 +74,26 @@ RSpec.describe Metatron::Versioning::Registry do
       end.to raise_error(Metatron::Versioning::RegistryError, /ParameterRule/)
     end
 
+    it "rejects a definition hash that sets api_version" do
+      expect do
+        registry.register(
+          kind: "TestKind",
+          default: "v1",
+          versions: { "v1" => { api_version: "apps/v1", status: :stable } }
+        )
+      end.to raise_error(Metatron::Versioning::RegistryError, /must not set api_version/)
+    end
+
+    it "rejects a Version whose api_version does not match the registry key" do
+      expect do
+        registry.register(
+          kind: "TestKind",
+          default: "v1",
+          versions: { "v1" => Metatron::Versioning::Version.new(api_version: "v9") }
+        )
+      end.to raise_error(Metatron::Versioning::RegistryError, /must match the registry key/)
+    end
+
     it "rejects a non-String kind" do
       expect do
         registry.register(

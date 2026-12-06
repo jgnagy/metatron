@@ -114,6 +114,47 @@ RSpec.describe Metatron::Versioning::ParameterRule do
                                    path: "spec.strategy", resource:)
       end.not_to raise_error
     end
+
+    it "validates values against additional_properties when it is a Class" do
+      bare_rule = rule(type: Hash, additional_properties: String)
+      expect do
+        bare_rule.validate!({ extra: "ok" }, path: "spec.strategy", resource:)
+      end.not_to raise_error
+    end
+
+    it "rejects a value that is not the additional_properties Class" do
+      bare_rule = rule(type: Hash, additional_properties: String)
+      expect { bare_rule.validate!({ extra: 42 }, path: "spec.strategy", resource:) }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /spec\.strategy\.extra/)
+    end
+
+    it "validates values against additional_properties when it is a ParameterRule" do
+      bare_rule = rule(
+        type: Hash,
+        additional_properties: described_class.new(type: Integer, minimum: 0)
+      )
+      expect do
+        bare_rule.validate!({ extra: 1 }, path: "spec.strategy", resource:)
+      end.not_to raise_error
+    end
+
+    it "rejects a value that fails the additional_properties ParameterRule" do
+      bare_rule = rule(
+        type: Hash,
+        additional_properties: described_class.new(type: Integer, minimum: 0)
+      )
+      expect { bare_rule.validate!({ extra: -1 }, path: "spec.strategy", resource:) }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /spec\.strategy\.extra/)
+    end
+
+    it "reports a non-symbol key without crashing" do
+      closed_rule = rule(
+        type: Hash,
+        properties: { replicas: described_class.new(type: Integer) }
+      )
+      expect { closed_rule.validate!({ 42 => "x" }, path: "spec", resource:) }
+        .to raise_error(Metatron::Versioning::UnsupportedParameterError, /spec\.42/)
+    end
   end
 
   describe "closed Hash rules" do

@@ -109,7 +109,8 @@ module Metatron
     def validate_rendered!(resource)
       return resource unless self.class.versioned?
 
-      Versioning.registry.resolve(kind: @kind).validate!(kind: @kind, resource:)
+      Versioning.registry.resolve(kind: @kind, api_version: @api_version).validate!(kind: @kind,
+                                                                                    resource:)
       resource
     end
 

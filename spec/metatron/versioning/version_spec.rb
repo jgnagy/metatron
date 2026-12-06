@@ -36,6 +36,16 @@ RSpec.describe Metatron::Versioning::Version do
         .to raise_error(Metatron::Versioning::RegistryError, /invalid status/)
     end
 
+    it "rejects a nil status" do
+      expect { build_version(status: nil) }
+        .to raise_error(Metatron::Versioning::RegistryError, /invalid status nil/)
+    end
+
+    it "rejects a non-string status" do
+      expect { build_version(status: 42) }
+        .to raise_error(Metatron::Versioning::RegistryError, /invalid status 42/)
+    end
+
     it "rejects a non-ParameterRule schema entry" do
       expect { build_version(schema: { spec: "not a rule" }) }
         .to raise_error(Metatron::Versioning::RegistryError, /ParameterRule/)
@@ -126,7 +136,13 @@ RSpec.describe Metatron::Versioning::Version do
     it "rejects an empty name" do
       resource = valid_resource.merge(metadata: { name: "  " })
       expect { build_version.validate!(kind: "TestKind", resource:) }
-        .to raise_error(Metatron::Versioning::MissingParameterError, /metadata\.name/)
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /metadata\.name/)
+    end
+
+    it "rejects a non-string name" do
+      resource = valid_resource.merge(metadata: { name: 42 })
+      expect { build_version.validate!(kind: "TestKind", resource:) }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /metadata\.name/)
     end
 
     it "rejects an invalid label key" do

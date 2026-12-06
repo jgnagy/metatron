@@ -234,52 +234,71 @@ module Metatron
       end
 
       def validate_properties!(value, path, resource)
-        return if properties.nil? || !value.is_a?(Hash)
+        return unless value.is_a?(Hash)
 
-        properties.each do |key, rule|
+        properties&.each do |key, rule|
           rule.validate!(value[key], path: "#{path}.#{key}", resource:)
         end
         check_additional_properties!(value, path, resource)
       end
 
       def check_additional_properties!(value, path, resource)
+        return if additional_properties == true
+
         value.each do |key, nested|
-          key_sym = key.to_sym
-          next if properties.key?(key_sym)
+          next if properties&.key?(key)
 
-          check_additional_property!(key_sym, nested, path, resource)
+          validate_additional_property!(key, nested, path, resource)
         end
       end
 
-      def check_additional_property!(key_sym, nested, path, resource)
-        case additional_properties
-        when true
-          # open map: any extra keys are accepted
-          nil
-        when false
-          raise_unsupported_key!(key_sym, path, resource)
-        when ParameterRule
-          additional_properties.validate!(nested, path: "#{path}.#{key_sym}", resource:)
+      def validate_additional_property!(key, nested, path, resource)
+        key_str = key.to_s
+        if properties.nil?
+          validate_bare_additional_property!(key_str, nested, path, resource)
         else
-          check_additional_property_type!(key_sym, nested, path, resource)
+          validate_closed_additional_property!(key_str, nested, path, resource)
         end
       end
 
-      def raise_unsupported_key!(key_sym, path, resource)
+      def validate_bare_additional_property!(key_str, nested, path, resource)
+        case additional_properties
+        when false
+          # bare Hash is permissive on keys
+          nil
+        when ParameterRule
+          additional_properties.validate!(nested, path: "#{path}.#{key_str}", resource:)
+        else
+          check_additional_property_type!(key_str, nested, path, resource)
+        end
+      end
+
+      def validate_closed_additional_property!(key_str, nested, path, resource)
+        case additional_properties
+        when false
+          raise_unsupported_key!(key_str, path, resource)
+        when ParameterRule
+          additional_properties.validate!(nested, path: "#{path}.#{key_str}", resource:)
+        else
+          check_additional_property_type!(key_str, nested, path, resource)
+        end
+      end
+
+      def raise_unsupported_key!(key_str, path, resource)
         raise UnsupportedParameterError.new(
-          "unsupported parameter \"#{path}.#{key_sym}\" for #{resource[:kind]} " \
+          "unsupported parameter \"#{path}.#{key_str}\" for #{resource[:kind]} " \
           "#{resource[:apiVersion]}; allowed parameters: #{properties.keys.join(", ")}",
-          kind: resource[:kind], api_version: resource[:apiVersion], path: "#{path}.#{key_sym}"
+          kind: resource[:kind], api_version: resource[:apiVersion], path: "#{path}.#{key_str}"
         )
       end
 
-      def check_additional_property_type!(key_sym, nested, path, resource)
+      def check_additional_property_type!(key_str, nested, path, resource)
         return if nested.is_a?(additional_properties)
 
         raise InvalidParameterError.new(
-          "parameter \"#{path}.#{key_sym}\" for #{resource[:kind]} #{resource[:apiVersion]} " \
+          "parameter \"#{path}.#{key_str}\" for #{resource[:kind]} #{resource[:apiVersion]} " \
           "must be #{additional_properties}, got #{nested.class}",
-          kind: resource[:kind], api_version: resource[:apiVersion], path: "#{path}.#{key_sym}"
+          kind: resource[:kind], api_version: resource[:apiVersion], path: "#{path}.#{key_str}"
         )
       end
 
