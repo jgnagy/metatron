@@ -35,6 +35,33 @@ module Metatron
 
         name.start_with?("Metatron::Templates::")
       end
+
+      # Called in the class body of a migrated template to register the kind's
+      # supported versions and rules with the runtime registry.
+      def versioned_resource(default:, versions:, allow_removed: true)
+        Versioning.registry.register(
+          kind: template_kind,
+          default:,
+          versions:,
+          allow_removed:
+        )
+      end
+
+      def versioned? = Versioning.registry.registered?(template_kind)
+
+      # "Deployment", not "Metatron::Templates::Deployment". Subclasses of a
+      # template report their nearest Metatron ancestor, matching #kind.
+      def template_kind
+        nearest_metatron_ancestor.name.split("::").last
+      end
+
+      def supported_api_versions
+        Versioning.registry.supported_api_versions(template_kind)
+      end
+
+      def default_api_version
+        Versioning.registry.default_api_version(template_kind)
+      end
     end
 
     def initialize(name)
@@ -55,7 +82,36 @@ module Metatron
       @base_labels || { "#{label_namespace}/name": name }
     end
 
+    # Public entry point. Migrated templates implement #render_resource and
+    # get their render validated against the runtime registry.
+    def render
+      resource = render_resource
+      validate_rendered!(resource)
+      resource
+    end
+
+    # Validates without requiring the caller to keep the rendered hash.
+    # Returns true; raises on failure. Unmigrated templates return true.
+    def validate!
+      return true unless self.class.versioned?
+
+      validate_rendered!(render_resource)
+      true
+    end
+
     private
+
+    # Migrated templates implement this instead of #render.
+    def render_resource
+      raise NotImplementedError, "#{self.class} must implement #render_resource"
+    end
+
+    def validate_rendered!(resource)
+      return resource unless self.class.versioned?
+
+      Versioning.registry.resolve(kind: @kind).validate!(kind: @kind, resource:)
+      resource
+    end
 
     # defers to the nearest metatron ancestor to determine the label namespace
     def label_namespace = self.class.label_namespace
