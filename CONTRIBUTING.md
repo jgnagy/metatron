@@ -16,7 +16,14 @@ Before you begin, ensure that your contribution is associated with a [GitHub iss
 
 Please make sure that your code passes the existing tests and add tests for any new functionality. Please write [RSpec](https://rspec.info/) examples for new features you add or modify.
 
-To execute the unit tests, run `bundle exec rake spec`.
+Run the full local gate before opening a pull request — see [AGENTS.md](AGENTS.md)
+for the repository conventions and the Ruby target:
+
+```sh
+bundle exec rake    # spec + rubocop + yard
+```
+
+To execute only the unit tests, run `bundle exec rake spec`.
 
 #### Integration Testing
 
