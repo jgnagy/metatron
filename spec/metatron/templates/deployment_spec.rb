@@ -174,4 +174,104 @@ RSpec.describe Metatron::Templates::Deployment do
       expect(deployment.render).to eq(rendered_deployment)
     end
   end
+
+  describe "api versioning" do
+    let(:deployment) { described_class.new("test") }
+
+    it "defaults to apps/v1" do
+      expect(deployment.api_version).to eq("apps/v1")
+    end
+
+    it "renders the apiVersion of apps/v1" do
+      expect(deployment.render[:apiVersion]).to eq("apps/v1")
+    end
+
+    it "renders valid overrides" do
+      deployment.replicas = 5
+      deployment.strategy = { type: "Recreate" }
+      expect(deployment.render[:spec][:replicas]).to eq(5)
+    end
+
+    it "renders a free-form strategy hash" do
+      deployment.strategy = { type: "RollingUpdate",
+                              rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
+      expect(deployment.render[:spec][:strategy]).to eq(
+        { type: "RollingUpdate", rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
+      )
+    end
+
+    it "rejects a negative replica count at render" do
+      deployment.replicas = -1
+      expect { deployment.render }
+        .to raise_error(
+          Metatron::Versioning::InvalidParameterError,
+          %r{parameter "spec\.replicas" for Deployment apps/v1 must be >= 0, got -1}
+        )
+    end
+
+    it "rejects a string replica count at render" do
+      deployment.replicas = "two"
+      expect { deployment.render }
+        .to raise_error(
+          Metatron::Versioning::InvalidParameterError,
+          %r{parameter "spec\.replicas" for Deployment apps/v1 must be Integer, got String}
+        )
+    end
+
+    it "rejects a non-Hash strategy at render" do
+      deployment.strategy = "bad"
+      expect { deployment.render }
+        .to raise_error(
+          Metatron::Versioning::InvalidParameterError,
+          %r{parameter "spec\.strategy" for Deployment apps/v1 must be Hash, got String}
+        )
+    end
+
+    it "rejects an empty name at render" do
+      deployment.name = "  "
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::MissingParameterError, /metadata\.name/)
+    end
+
+    it "rejects an invalid label key at render" do
+      deployment.additional_labels = { "not a label!": "v" }
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::InvalidParameterError,
+                        /metadata\.labels.*invalid key/)
+    end
+
+    it "rejects an invalid label value at render" do
+      deployment.additional_labels = { "app.kubernetes.io/part-of": "not a value!" }
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::InvalidParameterError,
+                        /metadata\.labels.*invalid value/)
+    end
+
+    it "rejects an invalid namespace at render" do
+      deployment.namespace = "Not A Namespace!"
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /metadata\.namespace/)
+    end
+
+    it "rejects a bogus api_version at render" do
+      deployment.api_version = "apps/v9"
+      expect { deployment.render }
+        .to raise_error(Metatron::Versioning::ValidationError,
+                        %r{apiVersion does not match supported version "apps/v1"})
+    end
+
+    it "validate! returns true for a valid render" do
+      expect(deployment.validate!).to be(true)
+    end
+
+    it "validate! raises for an invalid render" do
+      deployment.replicas = -1
+      expect { deployment.validate! }
+        .to raise_error(Metatron::Versioning::InvalidParameterError, /spec\.replicas/)
+    end
+
+    it "renders an empty containers list by default" do
+      expect(deployment.render[:spec][:template][:spec]).to eq({ containers: [] })
+    end
+  end
 end

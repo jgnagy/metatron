@@ -10,13 +10,43 @@ module Metatron
 
       attr_accessor :replicas, :additional_labels, :strategy
 
+      DEPLOYMENT_SPEC = Metatron::Versioning.rule(
+        type: Hash,
+        required: true,
+        properties: {
+          replicas: Metatron::Versioning.rule(type: Integer, minimum: 0),
+          strategy: Metatron::Versioning.rule(type: Hash),
+          selector: Metatron::Versioning.rule(
+            type: Hash,
+            required: true,
+            properties: {
+              matchLabels: Metatron::Versioning.rule(type: Hash, required: true)
+            }
+          ),
+          template: Metatron::Versioning.rule(type: Hash, required: true)
+        }
+      )
+
+      versioned_resource(
+        default: "apps/v1",
+        versions: {
+          "apps/v1" => {
+            status: :stable,
+            since: "1.9",
+            schema: { spec: DEPLOYMENT_SPEC }
+          }
+        }
+      )
+
       def initialize(name, replicas: 2)
         super(name)
         @api_version = "apps/v1"
         @replicas = replicas
       end
 
-      def render
+      private
+
+      def render_resource
         {
           apiVersion:,
           kind:,
