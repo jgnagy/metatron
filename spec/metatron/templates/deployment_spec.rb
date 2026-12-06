@@ -178,6 +178,22 @@ RSpec.describe Metatron::Templates::Deployment do
   describe "api versioning" do
     let(:deployment) { described_class.new("test") }
 
+    let(:match_expressions_resource) do
+      {
+        apiVersion: "apps/v1",
+        kind: "Deployment",
+        metadata: { name: "test" },
+        spec: {
+          replicas: 2,
+          selector: {
+            matchLabels: { "metatron.therubyist.org/name": "test" },
+            matchExpressions: [{ key: "tier", operator: "In", values: ["frontend"] }]
+          },
+          template: {}
+        }
+      }
+    end
+
     it "defaults to apps/v1" do
       expect(deployment.api_version).to eq("apps/v1")
     end
@@ -280,6 +296,12 @@ RSpec.describe Metatron::Templates::Deployment do
       deployment.replicas = -1
       expect { deployment.validate! }
         .to raise_error(Metatron::Versioning::InvalidParameterError, /spec\.replicas/)
+    end
+
+    it "allows matchExpressions in the selector" do
+      version = Metatron::Versioning.registry.resolve(kind: "Deployment")
+      resource = match_expressions_resource
+      expect(version.validate!(kind: "Deployment", resource:)).to be(true)
     end
 
     it "renders an empty containers list by default" do

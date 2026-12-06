@@ -16,13 +16,12 @@ module Metatron
         properties: {
           replicas: Metatron::Versioning.rule(type: Integer, minimum: 0),
           strategy: Metatron::Versioning.rule(type: Hash),
-          # Closed to matchLabels only; matchExpressions would be rejected here.
-          # Metatron never renders it, but widen the rule if selector ever gains it.
           selector: Metatron::Versioning.rule(
             type: Hash,
             required: true,
             properties: {
-              matchLabels: Metatron::Versioning.rule(type: Hash, required: true)
+              matchLabels: Metatron::Versioning.rule(type: Hash, required: true),
+              matchExpressions: Metatron::Versioning.rule(type: Array)
             }
           ),
           template: Metatron::Versioning.rule(type: Hash, required: true)

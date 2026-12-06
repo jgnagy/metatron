@@ -346,6 +346,11 @@ RSpec.describe Metatron::Versioning::ParameterRule do
       expect { rule(min_items: -1) }.to raise_error(Metatron::Versioning::RegistryError)
     end
 
+    it "rejects an unsupported additional_properties type" do
+      expect { rule(additional_properties: "not a class") }
+        .to raise_error(Metatron::Versioning::RegistryError, /additional_properties/)
+    end
+
     it "rejects a non-callable validator" do
       expect { rule(validator: "not callable") }.to raise_error(Metatron::Versioning::RegistryError)
     end
