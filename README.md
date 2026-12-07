@@ -44,6 +44,21 @@ If a controller implements `calculate_sync_etag` or
 with `304 Not Modified`, which Metacontroller uses to replay its cached
 response instead of re-rendering unchanged children.
 
+## Validation
+
+Migrated templates validate their rendered resources by default. Invalid
+manifests raise errors that inherit from `ArgumentError` (for example,
+`Metatron::Versioning::InvalidParameterError`). Validation applies only
+to migrated templates.
+
+To disable validation for all templates, set
+`Metatron::Template.validate = false`. To disable it for a single render,
+pass `render(validate: false)`. `validate!` is always an explicit request
+and always validates.
+
+This is a breaking change: manifests that were previously invalid now
+raise at render time.
+
 ## Development
 
 Unit tests run without any cluster dependencies:
