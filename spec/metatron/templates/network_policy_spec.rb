@@ -19,7 +19,7 @@ RSpec.describe Metatron::Templates::NetworkPolicy do
 
   let(:rendered_network_policy) do
     {
-      apiVersion: "v1",
+      apiVersion: "networking.k8s.io/v1",
       kind: "NetworkPolicy",
       metadata: {
         name: "test",
