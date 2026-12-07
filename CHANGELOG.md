@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.13.0](https://github.com/jgnagy/metatron/compare/metatron/v0.12.0...metatron/v0.13.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* Migrated templates validate on render by default; invalid manifests that previously rendered now raise. Set `Metatron::Template.validate = false` (or pass `render(validate: false)`) to restore the previous behavior.
+
+### Features
+
+* add resource versioning framework ([1958e47](https://github.com/jgnagy/metatron/commit/1958e474b144ebbdb9c0e8d19a8938d1b0462cf3))
+* add validation escape hatch (validation stays on by default) ([ade58e8](https://github.com/jgnagy/metatron/commit/ade58e8116a40946253819bd4c5ebf43768ae068))
+* allow matchExpressions in the Deployment selector ([26c1ea8](https://github.com/jgnagy/metatron/commit/26c1ea8d183f279880784e730bc569de7c490150))
+* validate Deployment against the version registry ([28159c3](https://github.com/jgnagy/metatron/commit/28159c3d97dfb90fdc63186c8e1eed877b54f330))
+
+
+### Bug Fixes
+
+* address review findings in the versioning framework ([295a6ae](https://github.com/jgnagy/metatron/commit/295a6ae33d83e822194aa57b4b24b034a188c015))
+* render NetworkPolicy with networking.k8s.io/v1 ([37fb2b8](https://github.com/jgnagy/metatron/commit/37fb2b8d43a7fa303b4b07054b917efbcdef074a))
+* render NetworkPolicy with networking.k8s.io/v1 ([e4b73c5](https://github.com/jgnagy/metatron/commit/e4b73c5aa99bdf517d6a7343b969443ead506d7c))
+
 ## [0.12.0](https://github.com/jgnagy/metatron/compare/metatron/v0.11.5...metatron/v0.12.0) (2026-11-11)
 
 
