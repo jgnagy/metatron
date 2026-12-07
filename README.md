@@ -51,10 +51,26 @@ manifests raise errors that inherit from `ArgumentError` (for example,
 `Metatron::Versioning::InvalidParameterError`). Validation applies only
 to migrated templates.
 
-To disable validation for all templates, set
-`Metatron::Template.validate = false`. To disable it for a single render,
-pass `render(validate: false)`. `validate!` is always an explicit request
-and always validates.
+Disable validation at the narrowest level that fits:
+
+```ruby
+# One render
+deployment.render(validate: false)
+
+# One template class, and its subclasses
+Metatron::Templates::Deployment.validate = false
+
+# Every migrated template
+Metatron::Template.validate = false
+```
+
+A class without its own setting follows the nearest ancestor that defines
+one, so the global switch covers every template and a per-class switch
+covers just that class and its subclasses. `render(validate: true)` forces
+validation for a single call even when the class-level setting is off, and
+`render(validate: nil)` follows the class setting (the default). `validate!`
+is always an explicit request and always validates, regardless of either
+switch.
 
 This is a breaking change: manifests that were previously invalid now
 raise at render time.
