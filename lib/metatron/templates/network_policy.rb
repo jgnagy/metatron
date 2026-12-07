@@ -14,9 +14,6 @@ module Metatron
       def initialize(name)
         super
         @api_version = "networking.k8s.io/v1"
-        @pod_selector = pod_selector
-        @ingress = ingress
-        @egress = egress
       end
 
       def render
