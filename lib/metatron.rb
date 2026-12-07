@@ -26,6 +26,7 @@ end
 
 # Internal requirements
 require "metatron/version"
+require "metatron/versioning"
 require "metatron/problem"
 require "metatron/middleware/auth"
 require "metatron/middleware/body_limit"
